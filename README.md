@@ -1,6 +1,6 @@
 # Windows 12
 
-A fan-made web concept of a Windows 12 desktop, built as a single HTML file. No build step, no dependencies — just open `index.html`.
+A fan-made web concept of a Windows 12 desktop built with separate HTML, CSS, and JS files. No build step, no dependencies — just open `index.html`.
 
 ## Features
 
