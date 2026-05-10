@@ -1,0 +1,1148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Windows 12</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
+  html, body { height: 100%; overflow: hidden; font-family: 'Outfit', sans-serif; }
+
+  body {
+    background:
+      radial-gradient(ellipse at 20% 10%, rgba(120, 180, 255, 0.4), transparent 50%),
+      radial-gradient(ellipse at 80% 80%, rgba(180, 120, 255, 0.35), transparent 50%),
+      radial-gradient(ellipse at 50% 50%, rgba(80, 140, 220, 0.3), transparent 60%),
+      linear-gradient(135deg, #0a1628 0%, #1a2845 50%, #2d1a4a 100%);
+    background-size: cover;
+    color: #fff;
+    position: relative;
+  }
+
+  /* Animated wallpaper orbs */
+  .orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(80px);
+    opacity: 0.5;
+    pointer-events: none;
+    z-index: 0;
+  }
+  .orb-1 { width: 400px; height: 400px; background: #4a90e2; top: -100px; left: -100px; animation: drift1 25s infinite ease-in-out; }
+  .orb-2 { width: 500px; height: 500px; background: #b14ae2; bottom: -150px; right: -100px; animation: drift2 30s infinite ease-in-out; }
+  .orb-3 { width: 300px; height: 300px; background: #4ae2c5; top: 40%; left: 60%; animation: drift3 22s infinite ease-in-out; }
+
+  @keyframes drift1 { 0%,100%{transform:translate(0,0)} 50%{transform:translate(200px,150px)} }
+  @keyframes drift2 { 0%,100%{transform:translate(0,0)} 50%{transform:translate(-150px,-100px)} }
+  @keyframes drift3 { 0%,100%{transform:translate(0,0)} 50%{transform:translate(-200px,100px)} }
+
+  /* Desktop */
+  .desktop {
+    position: relative;
+    width: 100%;
+    height: calc(100% - 56px);
+    z-index: 1;
+    padding: 20px;
+  }
+
+  .desktop-icons {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, 90px);
+    gap: 8px;
+    align-content: start;
+  }
+
+  .desktop-icon {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 10px 6px;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .desktop-icon:hover { background: rgba(255,255,255,0.1); }
+  .desktop-icon.selected { background: rgba(100,150,255,0.25); outline: 1px solid rgba(255,255,255,0.3); }
+  .desktop-icon .icon-glyph {
+    font-size: 36px;
+    margin-bottom: 6px;
+    filter: drop-shadow(0 2px 6px rgba(0,0,0,0.5));
+  }
+  .desktop-icon .icon-label {
+    font-size: 12px;
+    text-align: center;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.8);
+    line-height: 1.2;
+  }
+
+  /* Windows */
+  .window {
+    position: absolute;
+    background: rgba(28, 30, 45, 0.78);
+    backdrop-filter: blur(40px) saturate(140%);
+    -webkit-backdrop-filter: blur(40px) saturate(140%);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 12px;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.05) inset;
+    min-width: 400px;
+    min-height: 280px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    animation: windowOpen 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+  }
+
+  @keyframes windowOpen {
+    from { transform: scale(0.92); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+
+  .window.minimized {
+    animation: windowMin 0.2s forwards;
+    pointer-events: none;
+  }
+  @keyframes windowMin {
+    to { transform: scale(0.3) translateY(400px); opacity: 0; }
+  }
+
+  .titlebar {
+    height: 36px;
+    display: flex;
+    align-items: center;
+    padding: 0 0 0 14px;
+    background: rgba(255,255,255,0.04);
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    cursor: grab;
+  }
+  .titlebar:active { cursor: grabbing; }
+  .titlebar .title {
+    font-size: 13px;
+    font-weight: 500;
+    flex: 1;
+    color: rgba(255,255,255,0.9);
+  }
+  .titlebar .controls { display: flex; height: 100%; }
+  .titlebar button {
+    width: 46px;
+    height: 100%;
+    background: transparent;
+    border: none;
+    color: #fff;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .titlebar .ctl-min:hover { background: rgba(255,255,255,0.1); }
+  .titlebar .ctl-max:hover { background: rgba(255,255,255,0.1); }
+  .titlebar .ctl-close:hover { background: #e53e3e; }
+
+  .window-body {
+    flex: 1;
+    overflow: auto;
+    padding: 16px;
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  /* Taskbar */
+  .taskbar {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    height: 56px;
+    background: rgba(20, 22, 35, 0.72);
+    backdrop-filter: blur(40px) saturate(160%);
+    -webkit-backdrop-filter: blur(40px) saturate(160%);
+    border-top: 1px solid rgba(255,255,255,0.1);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    z-index: 1000;
+    padding: 0 16px;
+  }
+
+  .taskbar-btn {
+    width: 44px;
+    height: 44px;
+    background: transparent;
+    border: none;
+    border-radius: 8px;
+    color: #fff;
+    font-size: 22px;
+    cursor: pointer;
+    transition: background 0.15s, transform 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+  }
+  .taskbar-btn:hover { background: rgba(255,255,255,0.1); transform: translateY(-2px); }
+  .taskbar-btn.active::after {
+    content: '';
+    position: absolute;
+    bottom: 2px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 18px;
+    height: 3px;
+    background: #4a9eff;
+    border-radius: 2px;
+  }
+  .taskbar-btn.has-window::after {
+    content: '';
+    position: absolute;
+    bottom: 2px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 6px;
+    height: 3px;
+    background: rgba(255,255,255,0.6);
+    border-radius: 2px;
+  }
+
+  .system-tray {
+    position: absolute;
+    right: 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.85);
+  }
+  .tray-clock { text-align: right; line-height: 1.3; cursor: pointer; padding: 4px 8px; border-radius: 6px; }
+  .tray-clock:hover { background: rgba(255,255,255,0.08); }
+
+  /* Start Menu */
+  .start-menu {
+    position: fixed;
+    bottom: 64px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    width: 620px;
+    max-width: 92vw;
+    height: 580px;
+    background: rgba(28, 30, 45, 0.82);
+    backdrop-filter: blur(50px) saturate(160%);
+    -webkit-backdrop-filter: blur(50px) saturate(160%);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 14px;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.7);
+    z-index: 999;
+    display: none;
+    flex-direction: column;
+    padding: 24px;
+    opacity: 0;
+    transition: transform 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.1), opacity 0.22s;
+  }
+  .start-menu.open {
+    display: flex;
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  .start-search {
+    width: 100%;
+    padding: 11px 16px;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 8px;
+    color: #fff;
+    font-family: inherit;
+    font-size: 14px;
+    margin-bottom: 18px;
+  }
+  .start-search:focus { outline: none; border-color: #4a9eff; background: rgba(255,255,255,0.12); }
+
+  .start-section-title {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.4px;
+    color: rgba(255,255,255,0.55);
+    margin-bottom: 12px;
+    font-weight: 600;
+  }
+
+  .start-apps {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+  .start-app {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 14px 8px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 10px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .start-app:hover { background: rgba(255,255,255,0.12); transform: translateY(-2px); }
+  .start-app .app-glyph { font-size: 28px; margin-bottom: 6px; }
+  .start-app .app-name { font-size: 11px; }
+
+  .start-footer {
+    margin-top: auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-top: 16px;
+    border-top: 1px solid rgba(255,255,255,0.08);
+  }
+  .user-pill {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 12px 6px 6px;
+    border-radius: 20px;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .user-pill:hover { background: rgba(255,255,255,0.08); }
+  .user-avatar {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: linear-gradient(135deg, #4a9eff, #b14ae2);
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 600; font-size: 14px;
+  }
+  .power-btn {
+    background: transparent;
+    border: 1px solid rgba(255,255,255,0.1);
+    color: #fff;
+    width: 38px; height: 38px;
+    border-radius: 50%;
+    cursor: pointer;
+    font-size: 14px;
+    transition: background 0.15s;
+  }
+  .power-btn:hover { background: rgba(229, 62, 62, 0.3); border-color: #e53e3e; }
+
+  /* App-specific styles */
+  .calculator {
+    padding: 12px;
+    background: rgba(0,0,0,0.2);
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+  .calc-display {
+    background: rgba(0,0,0,0.4);
+    padding: 20px 16px;
+    border-radius: 8px;
+    text-align: right;
+    font-size: 32px;
+    font-weight: 300;
+    margin-bottom: 12px;
+    font-family: 'JetBrains Mono', monospace;
+    min-height: 70px;
+    overflow: hidden;
+    word-wrap: break-word;
+  }
+  .calc-buttons {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    flex: 1;
+  }
+  .calc-btn {
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.08);
+    color: #fff;
+    border-radius: 6px;
+    font-size: 16px;
+    cursor: pointer;
+    font-family: inherit;
+    transition: background 0.1s;
+  }
+  .calc-btn:hover { background: rgba(255,255,255,0.14); }
+  .calc-btn:active { background: rgba(255,255,255,0.2); }
+  .calc-btn.op { background: rgba(74, 158, 255, 0.3); }
+  .calc-btn.op:hover { background: rgba(74, 158, 255, 0.5); }
+  .calc-btn.eq { background: #4a9eff; }
+  .calc-btn.eq:hover { background: #5aaeff; }
+
+  .notepad textarea {
+    width: 100%; height: 100%;
+    background: transparent;
+    border: none;
+    color: #fff;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    resize: none;
+    line-height: 1.6;
+  }
+  .notepad textarea:focus { outline: none; }
+
+  .file-explorer { display: flex; height: 100%; }
+  .fe-sidebar {
+    width: 160px;
+    background: rgba(0,0,0,0.15);
+    padding: 12px 8px;
+    border-right: 1px solid rgba(255,255,255,0.06);
+  }
+  .fe-side-item {
+    padding: 8px 10px;
+    border-radius: 6px;
+    font-size: 13px;
+    cursor: pointer;
+    margin-bottom: 2px;
+  }
+  .fe-side-item:hover { background: rgba(255,255,255,0.08); }
+  .fe-side-item.active { background: rgba(74, 158, 255, 0.25); }
+  .fe-main { flex: 1; padding: 14px; overflow: auto; }
+  .fe-grid { display: grid; grid-template-columns: repeat(auto-fill, 80px); gap: 12px; }
+  .fe-item {
+    text-align: center;
+    padding: 8px 4px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 11px;
+  }
+  .fe-item:hover { background: rgba(255,255,255,0.1); }
+  .fe-item .fe-icon { font-size: 32px; display: block; margin-bottom: 4px; }
+
+  .browser-bar {
+    display: flex;
+    gap: 8px;
+    padding: 10px;
+    background: rgba(0,0,0,0.2);
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+  .browser-bar button {
+    background: rgba(255,255,255,0.08); border: none; color: #fff;
+    width: 30px; height: 30px; border-radius: 50%; cursor: pointer;
+  }
+  .browser-bar input {
+    flex: 1;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid rgba(255,255,255,0.06);
+    color: #fff;
+    padding: 6px 14px;
+    border-radius: 16px;
+    font-family: inherit;
+    font-size: 13px;
+  }
+  .browser-content {
+    flex: 1;
+    padding: 30px;
+    text-align: center;
+    overflow: auto;
+  }
+  .browser-content h1 {
+    font-size: 48px;
+    background: linear-gradient(135deg, #4a9eff, #b14ae2);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 8px;
+    font-weight: 700;
+  }
+
+  .settings-app { display: flex; height: 100%; }
+  .settings-nav {
+    width: 180px; padding: 12px;
+    background: rgba(0,0,0,0.15);
+    border-right: 1px solid rgba(255,255,255,0.06);
+  }
+  .settings-nav-item {
+    padding: 9px 12px; border-radius: 6px; cursor: pointer; font-size: 13px;
+    margin-bottom: 2px;
+  }
+  .settings-nav-item:hover { background: rgba(255,255,255,0.08); }
+  .settings-nav-item.active { background: rgba(74, 158, 255, 0.25); }
+  .settings-content { flex: 1; padding: 24px; overflow: auto; }
+  .settings-content h2 { margin-bottom: 16px; font-weight: 600; }
+  .setting-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 14px; border-radius: 8px; background: rgba(255,255,255,0.04);
+    margin-bottom: 8px;
+  }
+  .toggle {
+    width: 44px; height: 24px; background: rgba(255,255,255,0.15);
+    border-radius: 12px; position: relative; cursor: pointer; transition: background 0.2s;
+  }
+  .toggle.on { background: #4a9eff; }
+  .toggle::after {
+    content: ''; position: absolute; top: 2px; left: 2px;
+    width: 20px; height: 20px; background: #fff; border-radius: 50%;
+    transition: left 0.2s;
+  }
+  .toggle.on::after { left: 22px; }
+
+  /* Boot screen */
+  .boot-screen {
+    position: fixed; inset: 0; z-index: 10000;
+    background: #000;
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    transition: opacity 0.6s;
+  }
+  .boot-screen.fade { opacity: 0; pointer-events: none; }
+  .boot-logo {
+    font-size: 72px; font-weight: 200;
+    background: linear-gradient(135deg, #4a9eff, #b14ae2);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 8px;
+  }
+  .boot-sub { font-size: 14px; color: rgba(255,255,255,0.6); letter-spacing: 4px; text-transform: uppercase; margin-bottom: 50px;}
+  .boot-spinner {
+    width: 40px; height: 40px;
+    border: 3px solid rgba(255,255,255,0.1);
+    border-top-color: #4a9eff;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Context menu */
+  .context-menu {
+    position: fixed;
+    background: rgba(35, 37, 50, 0.92);
+    backdrop-filter: blur(30px);
+    -webkit-backdrop-filter: blur(30px);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 8px;
+    padding: 6px;
+    min-width: 180px;
+    box-shadow: 0 14px 40px rgba(0,0,0,0.5);
+    z-index: 5000;
+    display: none;
+  }
+  .context-menu.open { display: block; }
+  .ctx-item {
+    padding: 8px 14px;
+    border-radius: 5px;
+    font-size: 13px;
+    cursor: pointer;
+  }
+  .ctx-item:hover { background: rgba(74, 158, 255, 0.3); }
+  .ctx-sep { height: 1px; background: rgba(255,255,255,0.08); margin: 4px 6px; }
+
+  /* Scrollbars */
+  ::-webkit-scrollbar { width: 8px; height: 8px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); border-radius: 4px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.25); }
+</style>
+</head>
+<body>
+
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+<div class="orb orb-3"></div>
+
+<!-- Boot screen -->
+<div class="boot-screen" id="bootScreen">
+  <div class="boot-logo">⊞</div>
+  <div class="boot-sub">Windows 12</div>
+  <div class="boot-spinner"></div>
+</div>
+
+<!-- Desktop -->
+<div class="desktop" id="desktop">
+  <div class="desktop-icons" id="desktopIcons"></div>
+</div>
+
+<!-- Start menu -->
+<div class="start-menu" id="startMenu">
+  <input class="start-search" placeholder="Search apps, files, settings…" />
+  <div class="start-section-title">Pinned</div>
+  <div class="start-apps" id="startApps"></div>
+  <div class="start-section-title">Recommended</div>
+  <div class="start-apps" id="recommendedApps"></div>
+  <div class="start-footer">
+    <div class="user-pill">
+      <div class="user-avatar">U</div>
+      <span style="font-size:13px;">User</span>
+    </div>
+    <button class="power-btn" title="Power">⏻</button>
+  </div>
+</div>
+
+<!-- Context menu -->
+<div class="context-menu" id="contextMenu">
+  <div class="ctx-item" data-action="refresh">↻ Refresh</div>
+  <div class="ctx-item" data-action="newfolder">＋ New folder</div>
+  <div class="ctx-sep"></div>
+  <div class="ctx-item" data-action="settings">⚙ Display settings</div>
+  <div class="ctx-item" data-action="about">ℹ About Windows 12</div>
+</div>
+
+<!-- Taskbar -->
+<div class="taskbar">
+  <button class="taskbar-btn" id="startBtn" title="Start">⊞</button>
+  <button class="taskbar-btn" data-app="explorer" title="File Explorer">📁</button>
+  <button class="taskbar-btn" data-app="browser" title="Browser">🌐</button>
+  <button class="taskbar-btn" data-app="notepad" title="Notepad">📝</button>
+  <button class="taskbar-btn" data-app="calculator" title="Calculator">🧮</button>
+  <button class="taskbar-btn" data-app="settings" title="Settings">⚙</button>
+  <div class="system-tray">
+    <span id="trayIcons">🔊 📶 🔋</span>
+    <div class="tray-clock" id="clock"></div>
+  </div>
+</div>
+
+<script>
+// === App registry ===
+const APPS = {
+  explorer: { name: 'File Explorer', icon: '📁', render: renderExplorer, w: 720, h: 460 },
+  browser: { name: 'Edge', icon: '🌐', render: renderBrowser, w: 800, h: 540 },
+  notepad: { name: 'Notepad', icon: '📝', render: renderNotepad, w: 560, h: 400 },
+  calculator: { name: 'Calculator', icon: '🧮', render: renderCalculator, w: 320, h: 440 },
+  settings: { name: 'Settings', icon: '⚙', render: renderSettings, w: 720, h: 480 },
+  about: { name: 'About Windows 12', icon: 'ℹ', render: renderAbout, w: 460, h: 360 },
+  store: { name: 'Microsoft Store', icon: '🛍️', render: renderStore, w: 600, h: 420 },
+  photos: { name: 'Photos', icon: '🖼️', render: renderPhotos, w: 640, h: 460 },
+  music: { name: 'Music', icon: '🎵', render: renderMusic, w: 540, h: 400 },
+  terminal: { name: 'Terminal', icon: '⌨️', render: renderTerminal, w: 640, h: 420 },
+};
+
+const DESKTOP_ICONS = ['explorer', 'browser', 'notepad', 'calculator', 'settings', 'about'];
+const PINNED = ['explorer', 'browser', 'notepad', 'calculator', 'settings', 'store', 'photos', 'music', 'terminal', 'about'];
+const RECOMMENDED = ['notepad', 'calculator', 'about', 'browser', 'settings', 'photos'];
+
+// === State ===
+const windows = new Map();
+let zCounter = 100;
+let activeWin = null;
+
+// === Boot ===
+setTimeout(() => {
+  document.getElementById('bootScreen').classList.add('fade');
+  setTimeout(() => document.getElementById('bootScreen').remove(), 700);
+}, 1800);
+
+// === Desktop icons ===
+const desktopIconsEl = document.getElementById('desktopIcons');
+DESKTOP_ICONS.forEach(id => {
+  const a = APPS[id];
+  const el = document.createElement('div');
+  el.className = 'desktop-icon';
+  el.innerHTML = `<div class="icon-glyph">${a.icon}</div><div class="icon-label">${a.name}</div>`;
+  el.ondblclick = () => openApp(id);
+  el.onclick = (e) => {
+    e.stopPropagation();
+    document.querySelectorAll('.desktop-icon').forEach(i => i.classList.remove('selected'));
+    el.classList.add('selected');
+  };
+  desktopIconsEl.appendChild(el);
+});
+document.getElementById('desktop').onclick = () => {
+  document.querySelectorAll('.desktop-icon').forEach(i => i.classList.remove('selected'));
+};
+
+// === Start menu ===
+const startMenuEl = document.getElementById('startMenu');
+const startBtn = document.getElementById('startBtn');
+function buildStartGrid(containerId, ids) {
+  const el = document.getElementById(containerId);
+  el.innerHTML = '';
+  ids.forEach(id => {
+    const a = APPS[id];
+    const item = document.createElement('div');
+    item.className = 'start-app';
+    item.innerHTML = `<div class="app-glyph">${a.icon}</div><div class="app-name">${a.name}</div>`;
+    item.onclick = () => { openApp(id); toggleStart(false); };
+    el.appendChild(item);
+  });
+}
+buildStartGrid('startApps', PINNED);
+buildStartGrid('recommendedApps', RECOMMENDED);
+
+function toggleStart(force) {
+  const open = force !== undefined ? force : !startMenuEl.classList.contains('open');
+  startMenuEl.classList.toggle('open', open);
+  startBtn.classList.toggle('active', open);
+}
+startBtn.onclick = (e) => { e.stopPropagation(); toggleStart(); };
+document.addEventListener('click', (e) => {
+  if (!startMenuEl.contains(e.target) && e.target !== startBtn) toggleStart(false);
+});
+
+// Power button
+document.querySelector('.power-btn').onclick = () => {
+  if (confirm('Shut down Windows 12?')) {
+    document.body.innerHTML = '<div style="position:fixed;inset:0;background:#000;display:flex;align-items:center;justify-content:center;color:#666;font-family:Outfit,sans-serif;font-size:18px;">Goodbye.</div>';
+  }
+};
+
+// Taskbar app buttons
+document.querySelectorAll('.taskbar-btn[data-app]').forEach(btn => {
+  btn.onclick = () => {
+    const app = btn.dataset.app;
+    const existing = [...windows.values()].find(w => w.appId === app);
+    if (existing) {
+      if (existing.el.classList.contains('minimized')) {
+        existing.el.classList.remove('minimized');
+      }
+      focusWindow(existing.id);
+    } else {
+      openApp(app);
+    }
+  };
+});
+
+// === Window manager ===
+function openApp(appId) {
+  const app = APPS[appId];
+  if (!app) return;
+  const id = 'win-' + Date.now() + '-' + Math.random().toString(36).slice(2, 7);
+  const win = document.createElement('div');
+  win.className = 'window';
+  win.id = id;
+  const w = app.w || 500;
+  const h = app.h || 360;
+  const offset = windows.size * 28;
+  const left = Math.max(20, (window.innerWidth - w) / 2 + offset);
+  const top = Math.max(20, (window.innerHeight - h) / 2 - 30 + offset);
+  win.style.width = w + 'px';
+  win.style.height = h + 'px';
+  win.style.left = left + 'px';
+  win.style.top = top + 'px';
+  win.style.zIndex = ++zCounter;
+
+  win.innerHTML = `
+    <div class="titlebar">
+      <span style="margin-right:8px;">${app.icon}</span>
+      <span class="title">${app.name}</span>
+      <div class="controls">
+        <button class="ctl-min" title="Minimize">─</button>
+        <button class="ctl-max" title="Maximize">▢</button>
+        <button class="ctl-close" title="Close">✕</button>
+      </div>
+    </div>
+    <div class="window-body"></div>
+  `;
+  document.body.appendChild(win);
+
+  // Render content
+  const body = win.querySelector('.window-body');
+  app.render(body, id);
+
+  // Controls
+  win.querySelector('.ctl-close').onclick = () => closeWindow(id);
+  win.querySelector('.ctl-min').onclick = () => { win.classList.add('minimized'); };
+  let maximized = false;
+  let prevRect = null;
+  win.querySelector('.ctl-max').onclick = () => {
+    if (!maximized) {
+      prevRect = { left: win.style.left, top: win.style.top, width: win.style.width, height: win.style.height };
+      win.style.left = '0'; win.style.top = '0';
+      win.style.width = '100vw'; win.style.height = 'calc(100vh - 56px)';
+      win.style.borderRadius = '0';
+      maximized = true;
+    } else {
+      Object.assign(win.style, prevRect);
+      win.style.borderRadius = '12px';
+      maximized = false;
+    }
+  };
+
+  // Drag
+  const titlebar = win.querySelector('.titlebar');
+  titlebar.addEventListener('mousedown', (e) => {
+    if (e.target.tagName === 'BUTTON' || maximized) return;
+    focusWindow(id);
+    const startX = e.clientX, startY = e.clientY;
+    const sl = parseInt(win.style.left), st = parseInt(win.style.top);
+    const onMove = (ev) => {
+      win.style.left = Math.max(0, sl + ev.clientX - startX) + 'px';
+      win.style.top = Math.max(0, Math.min(window.innerHeight - 80, st + ev.clientY - startY)) + 'px';
+    };
+    const onUp = () => {
+      document.removeEventListener('mousemove', onMove);
+      document.removeEventListener('mouseup', onUp);
+    };
+    document.addEventListener('mousemove', onMove);
+    document.addEventListener('mouseup', onUp);
+  });
+
+  win.addEventListener('mousedown', () => {
+    if (win.classList.contains('minimized')) win.classList.remove('minimized');
+    focusWindow(id);
+  });
+
+  windows.set(id, { id, el: win, appId });
+  focusWindow(id);
+  updateTaskbarIndicators();
+}
+
+function focusWindow(id) {
+  const w = windows.get(id);
+  if (!w) return;
+  w.el.style.zIndex = ++zCounter;
+  activeWin = id;
+}
+
+function closeWindow(id) {
+  const w = windows.get(id);
+  if (!w) return;
+  w.el.style.transition = 'opacity 0.15s, transform 0.15s';
+  w.el.style.opacity = '0';
+  w.el.style.transform = 'scale(0.95)';
+  setTimeout(() => {
+    w.el.remove();
+    windows.delete(id);
+    updateTaskbarIndicators();
+  }, 150);
+}
+
+function updateTaskbarIndicators() {
+  document.querySelectorAll('.taskbar-btn[data-app]').forEach(btn => {
+    const open = [...windows.values()].some(w => w.appId === btn.dataset.app);
+    btn.classList.toggle('has-window', open);
+  });
+}
+
+// === App renderers ===
+function renderExplorer(body) {
+  body.style.padding = '0';
+  body.innerHTML = `
+    <div class="file-explorer">
+      <div class="fe-sidebar">
+        <div class="fe-side-item active">⌂ Home</div>
+        <div class="fe-side-item">📄 Documents</div>
+        <div class="fe-side-item">🖼️ Pictures</div>
+        <div class="fe-side-item">🎵 Music</div>
+        <div class="fe-side-item">⬇ Downloads</div>
+        <div class="fe-side-item">💻 This PC</div>
+      </div>
+      <div class="fe-main">
+        <div style="font-size:18px; margin-bottom:14px; font-weight:500;">Home</div>
+        <div class="fe-grid">
+          <div class="fe-item"><span class="fe-icon">📁</span>Documents</div>
+          <div class="fe-item"><span class="fe-icon">📁</span>Pictures</div>
+          <div class="fe-item"><span class="fe-icon">📁</span>Music</div>
+          <div class="fe-item"><span class="fe-icon">📁</span>Videos</div>
+          <div class="fe-item"><span class="fe-icon">📁</span>Downloads</div>
+          <div class="fe-item"><span class="fe-icon">📄</span>readme.txt</div>
+          <div class="fe-item"><span class="fe-icon">🖼️</span>vacation.jpg</div>
+          <div class="fe-item"><span class="fe-icon">📊</span>budget.xlsx</div>
+        </div>
+      </div>
+    </div>
+  `;
+  body.querySelectorAll('.fe-side-item').forEach(it => {
+    it.onclick = () => {
+      body.querySelectorAll('.fe-side-item').forEach(x => x.classList.remove('active'));
+      it.classList.add('active');
+    };
+  });
+}
+
+function renderBrowser(body) {
+  body.style.padding = '0';
+  body.style.display = 'flex';
+  body.style.flexDirection = 'column';
+  body.innerHTML = `
+    <div class="browser-bar">
+      <button>←</button><button>→</button><button>↻</button>
+      <input value="https://windows12.local/welcome" />
+    </div>
+    <div class="browser-content">
+      <h1>Welcome to Edge</h1>
+      <p style="opacity:0.7; margin-bottom:24px;">Your browser, reimagined for Windows 12.</p>
+      <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:14px; max-width:520px; margin:0 auto;">
+        <div style="background:rgba(255,255,255,0.06); padding:18px; border-radius:10px;">
+          <div style="font-size:32px; margin-bottom:8px;">📰</div>
+          <div style="font-size:13px;">News</div>
+        </div>
+        <div style="background:rgba(255,255,255,0.06); padding:18px; border-radius:10px;">
+          <div style="font-size:32px; margin-bottom:8px;">🎮</div>
+          <div style="font-size:13px;">Gaming</div>
+        </div>
+        <div style="background:rgba(255,255,255,0.06); padding:18px; border-radius:10px;">
+          <div style="font-size:32px; margin-bottom:8px;">⚡</div>
+          <div style="font-size:13px;">Tech</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderNotepad(body) {
+  body.style.padding = '0';
+  body.innerHTML = `<div class="notepad" style="height:100%;"><textarea placeholder="Start typing…">Welcome to Notepad.
+
+This is a fully functional text editor. Type anything you want here — it'll persist as long as the window is open.
+
+Try opening multiple windows, dragging them around, or maximizing them.</textarea></div>`;
+}
+
+function renderCalculator(body) {
+  body.style.padding = '0';
+  body.innerHTML = `
+    <div class="calculator">
+      <div class="calc-display" id="calcDisp">0</div>
+      <div class="calc-buttons">
+        <button class="calc-btn" data-v="C">C</button>
+        <button class="calc-btn" data-v="±">±</button>
+        <button class="calc-btn" data-v="%">%</button>
+        <button class="calc-btn op" data-v="/">÷</button>
+        <button class="calc-btn" data-v="7">7</button>
+        <button class="calc-btn" data-v="8">8</button>
+        <button class="calc-btn" data-v="9">9</button>
+        <button class="calc-btn op" data-v="*">×</button>
+        <button class="calc-btn" data-v="4">4</button>
+        <button class="calc-btn" data-v="5">5</button>
+        <button class="calc-btn" data-v="6">6</button>
+        <button class="calc-btn op" data-v="-">−</button>
+        <button class="calc-btn" data-v="1">1</button>
+        <button class="calc-btn" data-v="2">2</button>
+        <button class="calc-btn" data-v="3">3</button>
+        <button class="calc-btn op" data-v="+">+</button>
+        <button class="calc-btn" style="grid-column:span 2;" data-v="0">0</button>
+        <button class="calc-btn" data-v=".">.</button>
+        <button class="calc-btn eq" data-v="=">=</button>
+      </div>
+    </div>
+  `;
+  const disp = body.querySelector('#calcDisp');
+  let expr = '';
+  body.querySelectorAll('.calc-btn').forEach(b => {
+    b.onclick = () => {
+      const v = b.dataset.v;
+      if (v === 'C') { expr = ''; disp.textContent = '0'; return; }
+      if (v === '=') {
+        try {
+          const r = Function('"use strict";return (' + (expr || '0') + ')')();
+          expr = String(r);
+          disp.textContent = expr;
+        } catch { disp.textContent = 'Error'; expr = ''; }
+        return;
+      }
+      if (v === '±') {
+        if (expr && !isNaN(parseFloat(expr))) {
+          expr = String(-parseFloat(expr));
+          disp.textContent = expr;
+        }
+        return;
+      }
+      if (v === '%') {
+        if (expr) { expr = String(parseFloat(expr) / 100); disp.textContent = expr; }
+        return;
+      }
+      expr += v;
+      disp.textContent = expr;
+    };
+  });
+}
+
+function renderSettings(body) {
+  body.style.padding = '0';
+  body.innerHTML = `
+    <div class="settings-app">
+      <div class="settings-nav">
+        <div class="settings-nav-item active" data-pane="system">🖥️ System</div>
+        <div class="settings-nav-item" data-pane="personal">🎨 Personalization</div>
+        <div class="settings-nav-item" data-pane="apps">📦 Apps</div>
+        <div class="settings-nav-item" data-pane="accounts">👤 Accounts</div>
+        <div class="settings-nav-item" data-pane="privacy">🔒 Privacy</div>
+        <div class="settings-nav-item" data-pane="update">↻ Windows Update</div>
+      </div>
+      <div class="settings-content" id="settingsContent"></div>
+    </div>
+  `;
+  const panes = {
+    system: `<h2>System</h2>
+      <div class="setting-row"><div><div>Dark mode</div><small style="opacity:0.6;">Always on for that OS feel</small></div><div class="toggle on"></div></div>
+      <div class="setting-row"><div><div>Transparency effects</div><small style="opacity:0.6;">Acrylic backgrounds</small></div><div class="toggle on"></div></div>
+      <div class="setting-row"><div><div>Animations</div></div><div class="toggle on"></div></div>
+      <div class="setting-row"><div><div>Notifications</div></div><div class="toggle"></div></div>`,
+    personal: `<h2>Personalization</h2>
+      <p style="opacity:0.7; margin-bottom:14px;">Background, colors, and themes.</p>
+      <div class="setting-row"><div>Theme</div><div>Aurora (default)</div></div>
+      <div class="setting-row"><div>Accent color</div><div style="display:flex; gap:6px;">
+        <span style="width:22px;height:22px;border-radius:50%;background:#4a9eff;display:inline-block;border:2px solid #fff;"></span>
+        <span style="width:22px;height:22px;border-radius:50%;background:#b14ae2;display:inline-block;"></span>
+        <span style="width:22px;height:22px;border-radius:50%;background:#4ae2c5;display:inline-block;"></span>
+        <span style="width:22px;height:22px;border-radius:50%;background:#e2b14a;display:inline-block;"></span>
+      </div></div>`,
+    apps: `<h2>Apps</h2>
+      <p style="opacity:0.7;">Installed: ${Object.keys(APPS).length} apps</p>`,
+    accounts: `<h2>Accounts</h2>
+      <div style="display:flex; align-items:center; gap:14px; padding:18px; background:rgba(255,255,255,0.04); border-radius:10px;">
+        <div class="user-avatar" style="width:56px; height:56px; font-size:24px;">U</div>
+        <div><div style="font-weight:500;">User</div><small style="opacity:0.6;">Local account</small></div>
+      </div>`,
+    privacy: `<h2>Privacy</h2>
+      <div class="setting-row"><div>Send diagnostic data</div><div class="toggle"></div></div>
+      <div class="setting-row"><div>Personalized ads</div><div class="toggle"></div></div>`,
+    update: `<h2>Windows Update</h2>
+      <div style="padding:18px; background:rgba(74,158,255,0.15); border-radius:10px; border:1px solid rgba(74,158,255,0.3);">
+        <div style="font-weight:500; margin-bottom:4px;">✓ You're up to date</div>
+        <small style="opacity:0.7;">Last checked: just now</small>
+      </div>`,
+  };
+  const cont = body.querySelector('#settingsContent');
+  cont.innerHTML = panes.system;
+  body.querySelectorAll('.settings-nav-item').forEach(n => {
+    n.onclick = () => {
+      body.querySelectorAll('.settings-nav-item').forEach(x => x.classList.remove('active'));
+      n.classList.add('active');
+      cont.innerHTML = panes[n.dataset.pane];
+      cont.querySelectorAll('.toggle').forEach(t => t.onclick = () => t.classList.toggle('on'));
+    };
+  });
+  cont.querySelectorAll('.toggle').forEach(t => t.onclick = () => t.classList.toggle('on'));
+}
+
+function renderAbout(body) {
+  body.innerHTML = `
+    <div style="text-align:center; padding:20px;">
+      <div style="font-size:80px; margin-bottom:12px; background:linear-gradient(135deg,#4a9eff,#b14ae2); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;">⊞</div>
+      <h2 style="font-weight:300; font-size:28px; margin-bottom:8px;">Windows 12</h2>
+      <p style="opacity:0.7; margin-bottom:20px;">A web-based desktop simulation</p>
+      <div style="background:rgba(255,255,255,0.04); border-radius:10px; padding:16px; text-align:left; font-size:13px; line-height:2;">
+        <div><strong>Edition:</strong> Windows 12 Pro (Concept)</div>
+        <div><strong>Version:</strong> 12.0.1</div>
+        <div><strong>Build:</strong> 26100.web</div>
+        <div><strong>Processor:</strong> Browser JS Engine</div>
+        <div><strong>Memory:</strong> ${navigator.deviceMemory || '?'} GB</div>
+      </div>
+      <p style="margin-top:20px; font-size:11px; opacity:0.5;">Not affiliated with Microsoft. This is a fan-made concept.</p>
+    </div>
+  `;
+}
+
+function renderStore(body) {
+  body.innerHTML = `
+    <h2 style="margin-bottom:16px; font-weight:500;">Microsoft Store</h2>
+    <div style="display:grid; grid-template-columns:repeat(2,1fr); gap:12px;">
+      ${['🎮 Game Hub','📺 Movies & TV','🎨 Paint+','📊 Office','🎧 Spotify','💬 Discord'].map(a => `
+        <div style="background:rgba(255,255,255,0.05); padding:14px; border-radius:10px; display:flex; align-items:center; gap:12px;">
+          <div style="font-size:32px;">${a.split(' ')[0]}</div>
+          <div style="flex:1;">
+            <div style="font-size:13px; font-weight:500;">${a.substring(2)}</div>
+            <small style="opacity:0.6;">Free</small>
+          </div>
+          <button style="background:#4a9eff; color:#fff; border:none; padding:5px 12px; border-radius:14px; font-size:11px; cursor:pointer;">Get</button>
+        </div>
+      `).join('')}
+    </div>
+  `;
+}
+
+function renderPhotos(body) {
+  const colors = ['#ff6b9d','#feca57','#48dbfb','#1dd1a1','#a29bfe','#fd79a8','#fdcb6e','#74b9ff','#55efc4','#fab1a0','#ffeaa7','#81ecec'];
+  body.innerHTML = `
+    <h2 style="margin-bottom:14px; font-weight:500;">Photos</h2>
+    <div style="display:grid; grid-template-columns:repeat(4,1fr); gap:8px;">
+      ${colors.map(c => `<div style="aspect-ratio:1; background:linear-gradient(135deg, ${c}, ${c}88); border-radius:8px; cursor:pointer;"></div>`).join('')}
+    </div>
+  `;
+}
+
+function renderMusic(body) {
+  body.innerHTML = `
+    <div style="text-align:center; padding:20px;">
+      <div style="width:200px; height:200px; margin:0 auto 20px; border-radius:14px; background:linear-gradient(135deg,#b14ae2,#4a9eff); display:flex; align-items:center; justify-content:center; font-size:80px; box-shadow:0 20px 50px rgba(74,158,255,0.4);">🎵</div>
+      <div style="font-size:18px; font-weight:500;">Bohemian Rhapsody</div>
+      <div style="opacity:0.6; margin-bottom:24px;">Queen — A Night at the Opera</div>
+      <div style="height:4px; background:rgba(255,255,255,0.1); border-radius:2px; margin-bottom:8px;">
+        <div style="width:35%; height:100%; background:#4a9eff; border-radius:2px;"></div>
+      </div>
+      <div style="display:flex; justify-content:space-between; font-size:11px; opacity:0.6; margin-bottom:18px;">
+        <span>2:04</span><span>5:55</span>
+      </div>
+      <div style="display:flex; justify-content:center; gap:16px; font-size:24px;">
+        <button style="background:transparent; border:none; color:#fff; cursor:pointer;">⏮</button>
+        <button style="background:#4a9eff; border:none; color:#fff; width:50px; height:50px; border-radius:50%; cursor:pointer; font-size:18px;">⏸</button>
+        <button style="background:transparent; border:none; color:#fff; cursor:pointer;">⏭</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderTerminal(body) {
+  body.style.padding = '0';
+  body.innerHTML = `
+    <div style="background:#0d1117; height:100%; padding:14px; font-family:'JetBrains Mono',monospace; font-size:13px; overflow:auto;" id="termOut">
+      <div style="color:#4a9eff;">Windows 12 Terminal [v12.0.1]</div>
+      <div style="opacity:0.6; margin-bottom:10px;">Type 'help' for available commands.</div>
+      <div id="termHistory"></div>
+      <div style="display:flex; align-items:center;">
+        <span style="color:#4a9eff;">user@win12</span><span style="opacity:0.5;">:~$&nbsp;</span>
+        <input id="termInput" style="flex:1; background:transparent; border:none; color:#fff; font-family:inherit; font-size:inherit; outline:none;" autofocus />
+      </div>
+    </div>
+  `;
+  const out = body.querySelector('#termOut');
+  const hist = body.querySelector('#termHistory');
+  const input = body.querySelector('#termInput');
+  input.focus();
+  input.onkeydown = (e) => {
+    if (e.key === 'Enter') {
+      const cmd = input.value.trim();
+      const line = document.createElement('div');
+      line.innerHTML = `<span style="color:#4a9eff;">user@win12</span><span style="opacity:0.5;">:~$ </span>${cmd}`;
+      hist.appendChild(line);
+      const res = document.createElement('div');
+      res.style.marginBottom = '6px';
+      if (cmd === 'help') res.textContent = 'Available: help, ls, whoami, date, echo <text>, clear, about';
+      else if (cmd === 'ls') res.innerHTML = '<span style="color:#4a9eff;">Documents Pictures Music Downloads</span>';
+      else if (cmd === 'whoami') res.textContent = 'user';
+      else if (cmd === 'date') res.textContent = new Date().toString();
+      else if (cmd === 'about') res.textContent = 'Windows 12 — a fan-made web concept.';
+      else if (cmd.startsWith('echo ')) res.textContent = cmd.slice(5);
+      else if (cmd === 'clear') { hist.innerHTML = ''; input.value = ''; return; }
+      else if (cmd === '') {}
+      else res.innerHTML = `<span style="color:#ff6b6b;">command not found: ${cmd}</span>`;
+      hist.appendChild(res);
+      input.value = '';
+      out.scrollTop = out.scrollHeight;
+    }
+  };
+  body.onclick = () => input.focus();
+}
+
+// === Clock ===
+function updateClock() {
+  const d = new Date();
+  const time = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  const date = d.toLocaleDateString([], { month: 'short', day: 'numeric' });
+  document.getElementById('clock').innerHTML = `${time}<br><span style="opacity:0.7;">${date}</span>`;
+}
+updateClock();
+setInterval(updateClock, 1000 * 30);
+
+// === Context menu ===
+const ctxMenu = document.getElementById('contextMenu');
+document.getElementById('desktop').addEventListener('contextmenu', (e) => {
+  e.preventDefault();
+  ctxMenu.style.left = Math.min(e.clientX, window.innerWidth - 200) + 'px';
+  ctxMenu.style.top = Math.min(e.clientY, window.innerHeight - 200) + 'px';
+  ctxMenu.classList.add('open');
+});
+document.addEventListener('click', () => ctxMenu.classList.remove('open'));
+ctxMenu.querySelectorAll('.ctx-item').forEach(it => {
+  it.onclick = () => {
+    const action = it.dataset.action;
+    if (action === 'settings') openApp('settings');
+    if (action === 'about') openApp('about');
+    if (action === 'refresh') { document.body.style.opacity = '0.5'; setTimeout(() => document.body.style.opacity = '1', 150); }
+    ctxMenu.classList.remove('open');
+  };
+});
+
+// === Keyboard shortcuts ===
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    toggleStart(false);
+    ctxMenu.classList.remove('open');
+  }
+  if (e.key === 'Meta' || (e.ctrlKey && e.key === 'Escape')) {
+    e.preventDefault();
+    toggleStart();
+  }
+});
+</script>
+</body>
+</html>
