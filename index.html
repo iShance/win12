@@ -11,6 +11,8 @@
   * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; }
   html, body { height: 100%; overflow: hidden; font-family: 'Outfit', sans-serif; }
 
+  input, textarea { user-select: text; }
+
   body {
     background:
       radial-gradient(ellipse at 20% 10%, rgba(120, 180, 255, 0.4), transparent 50%),
@@ -89,10 +91,17 @@
     box-shadow: 0 30px 80px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,255,255,0.05) inset;
     min-width: 400px;
     min-height: 280px;
+    max-width: 96vw;
+    max-height: calc(100vh - 76px);
     display: flex;
     flex-direction: column;
     overflow: hidden;
     animation: windowOpen 0.22s cubic-bezier(0.2, 0.9, 0.3, 1.1);
+  }
+
+  @media (max-width: 520px) {
+    .window { min-width: 300px; min-height: 240px; }
+    .start-apps { grid-template-columns: repeat(3, 1fr); }
   }
 
   @keyframes windowOpen {
@@ -160,7 +169,7 @@
     align-items: center;
     justify-content: center;
     gap: 6px;
-    z-index: 1000;
+    z-index: 10000;
     padding: 0 16px;
   }
 
@@ -203,6 +212,11 @@
     border-radius: 2px;
   }
 
+  .taskbar-btn.active.has-window::after {
+    width: 18px;
+    background: #4a9eff;
+  }
+
   .system-tray {
     position: absolute;
     right: 16px;
@@ -230,7 +244,7 @@
     border: 1px solid rgba(255,255,255,0.12);
     border-radius: 14px;
     box-shadow: 0 30px 80px rgba(0,0,0,0.7);
-    z-index: 999;
+    z-index: 9000;
     display: none;
     flex-direction: column;
     padding: 24px;
@@ -476,7 +490,7 @@
 
   /* Boot screen */
   .boot-screen {
-    position: fixed; inset: 0; z-index: 10000;
+    position: fixed; inset: 0; z-index: 20000;
     background: #000;
     display: flex; flex-direction: column;
     align-items: center; justify-content: center;
@@ -512,7 +526,7 @@
     padding: 6px;
     min-width: 180px;
     box-shadow: 0 14px 40px rgba(0,0,0,0.5);
-    z-index: 5000;
+    z-index: 9500;
     display: none;
   }
   .context-menu.open { display: block; }
@@ -610,8 +624,40 @@ const RECOMMENDED = ['notepad', 'calculator', 'about', 'browser', 'settings', 'p
 
 // === State ===
 const windows = new Map();
-let zCounter = 100;
+const TASKBAR_HEIGHT = 56;
+const Z_WINDOW_BASE = 200;
+const Z_WINDOW_MAX = 8000;
+let zCounter = Z_WINDOW_BASE;
 let activeWin = null;
+const lastActiveByApp = new Map();
+
+function getDesktopBounds() {
+  return {
+    w: window.innerWidth,
+    h: Math.max(0, window.innerHeight - TASKBAR_HEIGHT),
+  };
+}
+
+function clamp(n, min, max) {
+  return Math.min(max, Math.max(min, n));
+}
+
+function clampWindowToDesktop(winEl) {
+  const { w: dw, h: dh } = getDesktopBounds();
+  const rect = winEl.getBoundingClientRect();
+  const minVisible = 40;
+  const left = clamp(rect.left, -rect.width + minVisible, dw - minVisible);
+  const top = clamp(rect.top, 0, dh - minVisible);
+  winEl.style.left = left + 'px';
+  winEl.style.top = top + 'px';
+}
+
+function ensureZCounterRoom() {
+  if (zCounter <= Z_WINDOW_MAX) return;
+  const ordered = [...windows.values()].sort((a, b) => (parseInt(a.el.style.zIndex) || 0) - (parseInt(b.el.style.zIndex) || 0));
+  zCounter = Z_WINDOW_BASE;
+  for (const w of ordered) w.el.style.zIndex = ++zCounter;
+}
 
 // === Boot ===
 setTimeout(() => {
@@ -677,15 +723,17 @@ document.querySelector('.power-btn').onclick = () => {
 document.querySelectorAll('.taskbar-btn[data-app]').forEach(btn => {
   btn.onclick = () => {
     const app = btn.dataset.app;
-    const existing = [...windows.values()].find(w => w.appId === app);
-    if (existing) {
-      if (existing.el.classList.contains('minimized')) {
-        existing.el.classList.remove('minimized');
-      }
-      focusWindow(existing.id);
-    } else {
-      openApp(app);
+    const lastId = lastActiveByApp.get(app);
+    const candidate = (lastId && windows.get(lastId)) || [...windows.values()].reverse().find(w => w.appId === app);
+    if (!candidate) return openApp(app);
+
+    if (activeWin === candidate.id && !candidate.el.classList.contains('minimized')) {
+      minimizeWindow(candidate.id);
+      return;
     }
+
+    restoreWindow(candidate.id);
+    focusWindow(candidate.id);
   };
 });
 
@@ -697,16 +745,18 @@ function openApp(appId) {
   const win = document.createElement('div');
   win.className = 'window';
   win.id = id;
-  const w = app.w || 500;
-  const h = app.h || 360;
+  const { w: dw, h: dh } = getDesktopBounds();
+  const w = Math.min(app.w || 500, Math.max(280, dw - 40));
+  const h = Math.min(app.h || 360, Math.max(220, dh - 40));
   const offset = windows.size * 28;
-  const left = Math.max(20, (window.innerWidth - w) / 2 + offset);
-  const top = Math.max(20, (window.innerHeight - h) / 2 - 30 + offset);
+  const left = clamp((dw - w) / 2 + offset, 12, Math.max(12, dw - 12));
+  const top = clamp((dh - h) / 2 + offset, 12, Math.max(12, dh - 12));
   win.style.width = w + 'px';
   win.style.height = h + 'px';
   win.style.left = left + 'px';
   win.style.top = top + 'px';
   win.style.zIndex = ++zCounter;
+  ensureZCounterRoom();
 
   win.innerHTML = `
     <div class="titlebar">
@@ -728,7 +778,7 @@ function openApp(appId) {
 
   // Controls
   win.querySelector('.ctl-close').onclick = () => closeWindow(id);
-  win.querySelector('.ctl-min').onclick = () => { win.classList.add('minimized'); };
+  win.querySelector('.ctl-min').onclick = () => minimizeWindow(id);
   let maximized = false;
   let prevRect = null;
   win.querySelector('.ctl-max').onclick = () => {
@@ -742,30 +792,38 @@ function openApp(appId) {
       Object.assign(win.style, prevRect);
       win.style.borderRadius = '12px';
       maximized = false;
+      clampWindowToDesktop(win);
     }
   };
 
-  // Drag
+  // Drag (pointer events: mouse + touch)
   const titlebar = win.querySelector('.titlebar');
-  titlebar.addEventListener('mousedown', (e) => {
+  titlebar.addEventListener('pointerdown', (e) => {
+    if (e.button !== undefined && e.button !== 0) return;
     if (e.target.tagName === 'BUTTON' || maximized) return;
+    restoreWindow(id);
     focusWindow(id);
+    titlebar.setPointerCapture(e.pointerId);
     const startX = e.clientX, startY = e.clientY;
-    const sl = parseInt(win.style.left), st = parseInt(win.style.top);
+    const sl = parseFloat(win.style.left) || 0;
+    const st = parseFloat(win.style.top) || 0;
     const onMove = (ev) => {
-      win.style.left = Math.max(0, sl + ev.clientX - startX) + 'px';
-      win.style.top = Math.max(0, Math.min(window.innerHeight - 80, st + ev.clientY - startY)) + 'px';
+      win.style.left = (sl + ev.clientX - startX) + 'px';
+      win.style.top = (st + ev.clientY - startY) + 'px';
+      clampWindowToDesktop(win);
     };
     const onUp = () => {
-      document.removeEventListener('mousemove', onMove);
-      document.removeEventListener('mouseup', onUp);
+      titlebar.removeEventListener('pointermove', onMove);
+      titlebar.removeEventListener('pointerup', onUp);
+      titlebar.removeEventListener('pointercancel', onUp);
     };
-    document.addEventListener('mousemove', onMove);
-    document.addEventListener('mouseup', onUp);
+    titlebar.addEventListener('pointermove', onMove);
+    titlebar.addEventListener('pointerup', onUp);
+    titlebar.addEventListener('pointercancel', onUp);
   });
 
   win.addEventListener('mousedown', () => {
-    if (win.classList.contains('minimized')) win.classList.remove('minimized');
+    restoreWindow(id);
     focusWindow(id);
   });
 
@@ -778,7 +836,25 @@ function focusWindow(id) {
   const w = windows.get(id);
   if (!w) return;
   w.el.style.zIndex = ++zCounter;
+  ensureZCounterRoom();
   activeWin = id;
+  lastActiveByApp.set(w.appId, id);
+  updateTaskbarIndicators();
+}
+
+function minimizeWindow(id) {
+  const w = windows.get(id);
+  if (!w) return;
+  w.el.classList.add('minimized');
+  if (activeWin === id) activeWin = null;
+  updateTaskbarIndicators();
+}
+
+function restoreWindow(id) {
+  const w = windows.get(id);
+  if (!w) return;
+  w.el.classList.remove('minimized');
+  updateTaskbarIndicators();
 }
 
 function closeWindow(id) {
@@ -790,6 +866,8 @@ function closeWindow(id) {
   setTimeout(() => {
     w.el.remove();
     windows.delete(id);
+    if (activeWin === id) activeWin = null;
+    if (lastActiveByApp.get(w.appId) === id) lastActiveByApp.delete(w.appId);
     updateTaskbarIndicators();
   }, 150);
 }
@@ -798,6 +876,8 @@ function updateTaskbarIndicators() {
   document.querySelectorAll('.taskbar-btn[data-app]').forEach(btn => {
     const open = [...windows.values()].some(w => w.appId === btn.dataset.app);
     btn.classList.toggle('has-window', open);
+    const active = activeWin && windows.get(activeWin)?.appId === btn.dataset.app && !windows.get(activeWin)?.el.classList.contains('minimized');
+    btn.classList.toggle('active', !!active);
   });
 }
 
@@ -1138,9 +1218,16 @@ document.addEventListener('keydown', (e) => {
     toggleStart(false);
     ctxMenu.classList.remove('open');
   }
-  if (e.key === 'Meta' || (e.ctrlKey && e.key === 'Escape')) {
+  if (e.ctrlKey && e.key === 'Escape') {
     e.preventDefault();
     toggleStart();
+  }
+});
+
+// Keep windows in-bounds on resize
+window.addEventListener('resize', () => {
+  for (const w of windows.values()) {
+    if (!w.el.classList.contains('minimized')) clampWindowToDesktop(w.el);
   }
 });
 </script>
